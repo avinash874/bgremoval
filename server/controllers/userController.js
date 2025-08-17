@@ -16,11 +16,12 @@ const clerkWebhooks = async (req,res) => {
         "svix-signature":req.headers["svix-signature"],
       })
       const {data, type} = req.body
+
       switch (type) {
         case "user.created":{
             const userData={
                 clerkId: data.id,
-                email: email_addresses[0].email_address,
+                email: data.email_addresses[0].email_address,
                 firstName: data.first_name,
                 lastName: data.last_name,
                 photo: data.image_url
@@ -45,10 +46,8 @@ const clerkWebhooks = async (req,res) => {
         case "user.deleted":{
             await userModel.findOneAndDelete({clerkId:data.id})
             res.json({})
-
             break;
         } 
-      
         default:
             break;
       }
@@ -60,3 +59,9 @@ const clerkWebhooks = async (req,res) => {
 }
 
 export {clerkWebhooks}
+
+// API Controller function to get user available credit data
+
+// const userCredits = async (req,res) => {
+
+// }
