@@ -1,3 +1,5 @@
+// in this file create all the database ci=onfig or other
+
 import mongoose from "mongoose";
 
 const connectDB = async () => {
