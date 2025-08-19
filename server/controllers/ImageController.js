@@ -1,52 +1,114 @@
+// import axios from 'axios'
+// import fs from 'fs'
+// import FormData from 'form-data'
+// import userModel from '../models/userModel.js';
+
+
+// // Controller function to remmove bg from image
+// const removeBgImage = async (req, res) => {
+//     try {
+//         const {clerkId} = req.body
+
+//         const user = await userModel.findOne({clerkId})
+
+//         if (!user) {
+//             return res.json({ success:false, message:'User Not Found'})
+//         }
+
+//         if (user.creditBalance === 0) {
+//             return res.json({success: false, message: 'No Credit Balance', creditBalance:user.creditBalance })
+//         }
+
+//         const imagePath = req.file.path;
+
+//         // Reading the image file
+//         const imageFile = fs.createReadStream(imagePath)
+
+//         const formdata = new FormData()
+//         formdata.append('image_file',imageFile)
+
+//         const {data} = await axios.post('https://clipdrop-api.co/remove-background/v1',formdata,{
+//             headers:{
+//                 ...formdata.getHeaders(),
+//                 'x-api-key': process.env.CLIPDROP_API,
+//                 // console.log(process.env.CLIPDROP_API);
+//             },
+//             responseType: 'arraybuffer'
+//         })
+//         const base64Image = Buffer.from(data,'binary').toString('base64')
+
+//         const resultImage = `data:${req.file.mimetype};base64,${base64Image}`
+
+//         await userModel.findByIdAndUpdate(user._id,{creditBalance: user.creditBalance - 1})
+
+//         res.json({succes:true, resultImage, creditBalance: user.creditBalance-1, message:'Background removed'})
+
+//     } catch (error) {
+//         console.log(error)
+//         res.json({ success: false, message:error.message })
+//     }
+// }
+
+// export {removeBgImage}
+
+
 import axios from 'axios'
 import fs from 'fs'
 import FormData from 'form-data'
-import userModel from '../models/userModel.js';
+import userModel from '../models/userModel.js'
 
-
-// Controller function to remmove bg from image
+// Controller function to remove bg from image
 const removeBgImage = async (req, res) => {
     try {
-        const {clerkId} = req.body
+        const { clerkId } = req.body  // or decode from token instead
 
-        const user = await userModel.findOne({clerkId})
-
+        const user = await userModel.findOne({ clerkId })
         if (!user) {
-            return res.json({ success:false, message:'User Not Found'})
+            return res.json({ success: false, message: 'User Not Found' })
         }
 
         if (user.creditBalance === 0) {
-            return res.json({success: false, message: 'No Credit Balance', creditBalance:user.creditBalance })
+            return res.json({ success: false, message: 'No Credit Balance', creditBalance: user.creditBalance })
         }
 
-        const imagePath = req.file.path;
+        if (!req.file) {
+            return res.json({ success: false, message: 'No image uploaded' })
+        }
 
-        // Reading the image file
+        const imagePath = req.file.path
         const imageFile = fs.createReadStream(imagePath)
 
         const formdata = new FormData()
-        formdata.append('image_file',imageFile)
+        formdata.append('image_file', imageFile)
 
-        const {data} = await axios.post('https://clipdrop-api.co/remove-background/v1',formdata,{
-            headers:{
-                ...formdata.getHeaders(),
-                'x-api-key': process.env.CLIPDROP_API,
-                // console.log(process.env.CLIPDROP_API);
-            },
-            responseType: 'arraybuffer'
-        })
-        const base64Image = Buffer.from(data,'binary').toString('base64')
+        const { data } = await axios.post(
+            'https://clipdrop-api.co/remove-background/v1',
+            formdata,
+            {
+                headers: {
+                    ...formdata.getHeaders(),
+                    'x-api-key': process.env.CLIPDROP_API
+                },
+                responseType: 'arraybuffer'
+            }
+        )
 
+        const base64Image = Buffer.from(data, 'binary').toString('base64')
         const resultImage = `data:${req.file.mimetype};base64,${base64Image}`
 
-        await userModel.findByIdAndUpdate(user._id,{creditBalance: user.creditBalance - 1})
+        await userModel.findByIdAndUpdate(user._id, { creditBalance: user.creditBalance - 1 })
 
-        res.json({succes:true, resultImage, creditBalance: user.creditBalance-1, message:'Background removed'})
+        res.json({
+            success: true,
+            resultImage,
+            creditBalance: user.creditBalance - 1,
+            message: 'Background removed'
+        })
 
     } catch (error) {
         console.log(error)
-        res.json({ success: false, message:error.message })
+        res.json({ success: false, message: error.message })
     }
 }
 
-export {removeBgImage}
+export { removeBgImage }

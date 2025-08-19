@@ -65,7 +65,7 @@ const clerkWebhooks = async (req, res) => {
 
 const userCredits = async (req, res) => {
     try {
-        const { clerkId } = req.body
+        const { clerkId } = req.clerkId
 
         const userData = await userModel.findOne({ clerkId })
 
@@ -91,6 +91,7 @@ const paymentRozerPay = async (req, res) => {
 
         const { clerkId, planId } = req.body
         const userData = await userModel.findOne({ clerkId })
+        // res.json({success: true, credits: userData.creditBalance})
 
         if (!userData || !planId) {
             res.json({ success: false, message: 'Invalid credentials' })

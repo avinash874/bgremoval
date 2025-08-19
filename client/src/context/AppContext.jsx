@@ -48,8 +48,9 @@ const AppContextProvider = (props) => {
 
             const { data } = await axios.get(
                 backendUrl + '/api/user/credits',
-                { headers: { Authorization: `Bearer ${token}` } }
-            )
+                {headers:{token}})
+                // { headers: { Authorization: `Bearer ${token}` } })
+            
 
             if (data.success) {
                 setCredit(data.credits)
@@ -76,7 +77,6 @@ const AppContextProvider = (props) => {
 
             const formData = new FormData()
             image && formData.append('image', image)
-
             const { data } = await axios.post(backendUrl + '/api/image/remove-bg', formData, { headers: { token } })
 
             if (data.success) {
