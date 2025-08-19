@@ -1,0 +1,1 @@
+backgroung remove karne ke liye => clipdrop
