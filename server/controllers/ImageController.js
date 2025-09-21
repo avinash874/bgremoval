@@ -60,12 +60,13 @@ import userModel from '../models/userModel.js'
 // Controller function to remove bg from image
 const removeBgImage = async (req, res) => {
     try {
-        const { clerkId } = req.body  // or decode from token instead
-
+        // const clerkId  = req.clerkId  // or decode from token instead
+            const {clerkId} = req.body
         const user = await userModel.findOne({ clerkId })
         if (!user) {
             return res.json({ success: false, message: 'User Not Found' })
         }
+
 
         if (user.creditBalance === 0) {
             return res.json({ success: false, message: 'No Credit Balance', creditBalance: user.creditBalance })

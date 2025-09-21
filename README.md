@@ -32,6 +32,7 @@ react-toastify – Toast notifications
 tailwindcss, @tailwindcss/vite – Styling
 
 🔹 Backend (Node.js + Express)
+clipdropapi for bg removal
 
 express – REST API framework
 

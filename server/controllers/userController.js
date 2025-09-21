@@ -9,17 +9,18 @@ import transactionModel from '../models/transactionModel.js';
 const clerkWebhooks = async (req, res) => {
 
     try {
-
         // Create a Svix instance with clerk webhook secret.
         const whook = new Webhook(process.env.CLERK_WEBHOOK_SECRET)
+       console.log("Webhook received:", req.body);
 
+        
         await whook.verify(JSON.stringify(req.body), {
             "svix-id": req.headers["svix-id"],
             "svix-timestamp": req.headers["svix-timestamp"],
             "svix-signature": req.headers["svix-signature"],
         })
         const { data, type } = req.body
-
+        console.log('Clerk webhook event:', type, data)
         switch (type) {
             case "user.created": {
                 const userData = {
@@ -29,9 +30,18 @@ const clerkWebhooks = async (req, res) => {
                     lastName: data.last_name,
                     photo: data.image_url
                 }
-                await userModel.create(userData)
-                res.json({})
-
+                try {
+                    await userModel.create(userData)
+                    console.log('User created in MongoDB:', userData)
+                } catch (err) {
+                    if (err.code === 11000) {
+                        // Duplicate key error, user already exists
+                        console.log('User already exists:', userData.clerkId)
+                    } else {
+                        throw err
+                    }
+                }
+                res.json({ success: true })
                 break;
             }
             case "user.updated": {
@@ -42,21 +52,21 @@ const clerkWebhooks = async (req, res) => {
                     photo: data.image_url
                 }
                 await userModel.findOneAndUpdate({ clerkId: data.id }, userData)
-                res.json({})
-
+                res.json({ success: true })
                 break;
             }
             case "user.deleted": {
                 await userModel.findOneAndDelete({ clerkId: data.id })
-                res.json({})
+                res.json({ success: true })
                 break;
             }
             default:
+                res.json({ success: true, message: 'Unhandled event' })
                 break;
         }
     } catch (error) {
-        console.log(error.message);
-        res.json({ success: false, message: error.message })
+        console.log('Webhook error:', error.message);
+        res.status(500).json({ success: false, message: error.message })
 
     }
 }
@@ -65,7 +75,7 @@ const clerkWebhooks = async (req, res) => {
 
 const userCredits = async (req, res) => {
     try {
-        const { clerkId } = req.clerkId
+        const { clerkId } = req.body
 
         const userData = await userModel.findOne({ clerkId })
 
