@@ -4,6 +4,8 @@ import cors from 'cors'
 import connectDB from './configs/mongodb.js'
 import userRouter from './routes/userRoutes.js'
 import imageRouter from './routes/imageRoutes.js'
+import historyRouter from './routes/historyRoutes.js'
+import analyticsRouter from './routes/analyticsRoutes.js'
 
 // App config
 const PORT = process.env.PORT || 4000
@@ -19,5 +21,7 @@ app.use(cors());
 app.get('/',(req,res)=> res.send("API Working"))
 app.use('/api/user',userRouter)
 app.use('/api/image',imageRouter)
+app.use('/api/history',historyRouter)
+app.use('/api/analytics',analyticsRouter)
 
 app.listen(PORT,()=> console.log("Server Running on port "+PORT))

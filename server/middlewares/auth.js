@@ -9,7 +9,12 @@ const authUser = async (req,res,next) => {
         }
 
         const token_decode = jwt.decode(token)
-        req.body.clerkId = token_decode.clerkId
+        const clerkId = token_decode?.clerkId || token_decode?.sub
+        if (!clerkId) {
+            return res.json({ success: false, message: 'Invalid token' })
+        }
+        req.body = req.body || {}
+        req.body.clerkId = clerkId
         next()
 
     } catch (error) {

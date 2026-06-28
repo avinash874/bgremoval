@@ -12,9 +12,11 @@ export const AppContext = createContext();
 
 const AppContextProvider = (props) => {
 
-    const [credit, setCredit] = useState(false)
+    const [credit, setCredit] = useState(0)
     const [image, setImage] = useState(false)
     const [resultImage, setResultImage] = useState(false)
+    const [transparentImage, setTransparentImage] = useState(false)
+    const [bgLoading, setBgLoading] = useState(false)
 
     const backendUrl = import.meta.env.VITE_BACKEND_URL
     const navigate = useNavigate()
@@ -70,6 +72,7 @@ const AppContextProvider = (props) => {
 
             setImage(image)
             setResultImage(false)
+            setTransparentImage(false)
 
             navigate('/result')
 
@@ -80,11 +83,12 @@ const AppContextProvider = (props) => {
             const { data } = await axios.post(backendUrl + '/api/image/remove-bg', formData, { headers: { token } })
 
             if (data.success) {
+                setTransparentImage(data.resultImage)
                 setResultImage(data.resultImage)
-                data.creditBalance && setCredit(data.creditBalance)
+                if (data.creditBalance !== undefined) setCredit(data.creditBalance)
             } else {
                 toast.error(data.message)
-                data.creditBalance && setCredit(data.creditBalance)
+                if (data.creditBalance !== undefined) setCredit(data.creditBalance)
 
                 if (data.creditBalance === 0) {
                     navigate('/buy')
@@ -98,6 +102,40 @@ const AppContextProvider = (props) => {
         }
     }
 
+    const applyBackground = async (backgroundType, customFile = null) => {
+        if (!transparentImage) return
+
+        if (backgroundType === 'transparent') {
+            setResultImage(transparentImage)
+            return
+        }
+
+        try {
+            setBgLoading(true)
+            const token = await getToken()
+            const formData = new FormData()
+            formData.append('foregroundImage', transparentImage)
+            formData.append('backgroundType', backgroundType)
+            if (customFile) formData.append('backgroundImage', customFile)
+
+            const { data } = await axios.post(
+                backendUrl + '/api/image/replace-bg',
+                formData,
+                { headers: { token } }
+            )
+
+            if (data.success) {
+                setResultImage(data.resultImage)
+            } else {
+                toast.error(data.message)
+            }
+        } catch (error) {
+            toast.error(error.response?.data?.message || error.message)
+        } finally {
+            setBgLoading(false)
+        }
+    }
+
 
     const value = {
         credit, setCredit,
@@ -105,7 +143,10 @@ const AppContextProvider = (props) => {
         backendUrl,
         image, setImage,
         removeBg, resultImage,
-        setResultImage
+        setResultImage,
+        transparentImage,
+        applyBackground,
+        bgLoading,
     }
 
     return (

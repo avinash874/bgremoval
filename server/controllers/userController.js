@@ -2,6 +2,7 @@ import { Webhook } from 'svix'
 import userModel from '../models/userModel.js'
 import razorpay from "razorpay";
 import transactionModel from '../models/transactionModel.js';
+import crypto from 'crypto'
 // import { orderBy } from 'lodash';
 
 // API Controller Function to Manage Clerk User with database
@@ -79,6 +80,10 @@ const userCredits = async (req, res) => {
 
         const userData = await userModel.findOne({ clerkId })
 
+        if (!userData) {
+            return res.json({ success: false, message: 'User not found' })
+        }
+
         res.json({ success: true, credits: userData.creditBalance })
 
 
@@ -104,7 +109,7 @@ const paymentRozerPay = async (req, res) => {
         // res.json({success: true, credits: userData.creditBalance})
 
         if (!userData || !planId) {
-            res.json({ success: false, message: 'Invalid credentials' })
+            return res.json({ success: false, message: 'Invalid credentials' })
         }
 
         let credits, plan, amount, date
@@ -122,14 +127,14 @@ const paymentRozerPay = async (req, res) => {
                 amount = 50
                 break;
 
-            case 'Bussiness':
-                plan = 'Bussiness'
+            case 'Business':
+                plan = 'Business'
                 credits = 5000
                 amount = 250
                 break;
 
             default:
-                break;
+                return res.json({ success: false, message: 'Invalid plan selected' })
         }
 
         date = Date.now()
@@ -148,16 +153,12 @@ const paymentRozerPay = async (req, res) => {
         
         const options = {
             amount: amount * 100,
-            currency : process.env.CURRENCY,
-            receipt: newTransaction._id
+            currency: process.env.CURRENCY || 'INR',
+            receipt: newTransaction._id.toString(),
         }
 
-        await razorpayInstance.orders.create(options,(error, order)=>{
-            if (error) {
-                return res.json({success:false, message:error})
-            }
-            res.json({success: true,order})
-        })
+        const order = await razorpayInstance.orders.create(options)
+        res.json({ success: true, order })
 
     } catch (error) {
         console.log(error.message);
@@ -165,30 +166,56 @@ const paymentRozerPay = async (req, res) => {
     }
 }
 
-// API Controller function to verify raazorpay payment
+// API Controller function to verify razorpay payment
 const verifyRazorpay = async (req, res) => {
     try {
-        const { razorpay_order_id } = req.body
+        const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body
+
+        if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+            return res.json({ success: false, message: 'Payment verification failed' })
+        }
+
+        const sign = razorpay_order_id + "|" + razorpay_payment_id
+        const expectedSign = crypto
+            .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+            .update(sign.toString())
+            .digest('hex')
+
+        if (expectedSign !== razorpay_signature) {
+            return res.json({ success: false, message: 'Invalid payment signature' })
+        }
 
         const orderInfo = await razorpayInstance.orders.fetch(razorpay_order_id)
+        const transactionData = await transactionModel.findById(orderInfo.receipt)
 
-        if(orderInfo.status === 'paid'){
-            const transactionData = await transactionModel.findById(orderInfo.receipt)
-            if (transactionData.payment) {
-                return res.json({success: false, message: 'Payment Failed'})
-            }
-
-            // Adding Credits in user data
-            const userData = await userModel.findOne({clerkId: transactionData.clerkId})
-            const creditBalance = userData.creditBalance + transactionData.credits
-            await userModel.findByIdAndUpdate(userData._id,{creditBalance})
-
-            // making the mayment true
-            await transactionModel.findByIdAndUpdate(transactionData._id,{payment:true})
-
-            res.json({ success: true, message: "credits added"});
-
+        if (!transactionData) {
+            return res.json({ success: false, message: 'Transaction not found' })
         }
+
+        const userData = await userModel.findOne({ clerkId: transactionData.clerkId })
+        if (!userData) {
+            return res.json({ success: false, message: 'User not found' })
+        }
+
+        if (transactionData.payment) {
+            return res.json({
+                success: true,
+                message: 'Credits already added',
+                credits: userData.creditBalance,
+            })
+        }
+
+        const creditBalance = userData.creditBalance + transactionData.credits
+        await userModel.findByIdAndUpdate(userData._id, { creditBalance })
+        await transactionModel.findByIdAndUpdate(transactionData._id, { payment: true })
+
+        res.json({
+            success: true,
+            message: 'Credits added',
+            credits: creditBalance,
+            creditsAdded: transactionData.credits,
+        })
+
     } catch (error) {
         console.log(error.message);
         res.json({ success: false, message: error.message })
