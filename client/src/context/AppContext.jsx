@@ -113,21 +113,36 @@ const AppContextProvider = (props) => {
         try {
             setBgLoading(true)
             const token = await getToken()
-            const formData = new FormData()
-            formData.append('foregroundImage', transparentImage)
-            formData.append('backgroundType', backgroundType)
-            if (customFile) formData.append('backgroundImage', customFile)
 
-            const { data } = await axios.post(
-                backendUrl + '/api/image/replace-bg',
-                formData,
-                { headers: { token } }
-            )
+            if (customFile) {
+                const formData = new FormData()
+                formData.append('foregroundImage', transparentImage)
+                formData.append('backgroundType', backgroundType)
+                formData.append('backgroundImage', customFile)
 
-            if (data.success) {
-                setResultImage(data.resultImage)
+                const { data } = await axios.post(
+                    backendUrl + '/api/image/replace-bg-custom',
+                    formData,
+                    { headers: { token } }
+                )
+
+                if (data.success) {
+                    setResultImage(data.resultImage)
+                } else {
+                    toast.error(data.message)
+                }
             } else {
-                toast.error(data.message)
+                const { data } = await axios.post(
+                    backendUrl + '/api/image/replace-bg',
+                    { foregroundImage: transparentImage, backgroundType },
+                    { headers: { token } }
+                )
+
+                if (data.success) {
+                    setResultImage(data.resultImage)
+                } else {
+                    toast.error(data.message)
+                }
             }
         } catch (error) {
             toast.error(error.response?.data?.message || error.message)

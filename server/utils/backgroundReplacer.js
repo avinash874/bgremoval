@@ -41,11 +41,16 @@ const resizeBackground = async (bgBuffer, width, height) => {
 }
 
 const mergeWithBackground = async (foregroundBuffer, backgroundType, customBgBuffer = null) => {
-    const foregroundMeta = await sharp(foregroundBuffer).metadata()
+    const normalizedForeground = await sharp(foregroundBuffer).png().toBuffer()
+    const foregroundMeta = await sharp(normalizedForeground).metadata()
     const { width, height } = foregroundMeta
 
+    if (!width || !height) {
+        throw new Error('Could not read image dimensions')
+    }
+
     if (backgroundType === 'transparent') {
-        return sharp(foregroundBuffer).png().toBuffer()
+        return normalizedForeground
     }
 
     let bgBuffer
@@ -68,7 +73,7 @@ const mergeWithBackground = async (foregroundBuffer, backgroundType, customBgBuf
     }
 
     return sharp(bgBuffer)
-        .composite([{ input: foregroundBuffer, blend: 'over' }])
+        .composite([{ input: normalizedForeground, blend: 'over' }])
         .png()
         .toBuffer()
 }
